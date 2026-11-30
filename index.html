@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام تسجيل الديون - مرتبط بـ Google Sheets</title>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg-body: #f1f5f9;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --border-color: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            padding-bottom: 48px;
+        }
+
+        .app-header {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            color: #ffffff;
+            padding: 1.5rem 0 3.6rem 0;
+            margin-bottom: -2.3rem;
+            border-bottom-left-radius: 24px;
+            border-bottom-right-radius: 24px;
+        }
+
+        .sync-badge {
+            background-color: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border: 1px solid rgba(52, 211, 153, 0.3);
+            font-size: 0.8rem;
+            padding: 4px 12px;
+            border-radius: 50px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* التبويبات */
+        .nav-tabs-custom {
+            background-color: #ffffff;
+            padding: 6px;
+            border-radius: 14px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+            display: inline-flex;
+            gap: 6px;
+        }
+
+        .nav-tabs-custom .nav-link {
+            border: none;
+            border-radius: 10px;
+            color: #475569;
+            font-weight: 700;
+            padding: 0.55rem 1.15rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .nav-tabs-custom .nav-link.active {
+            background-color: var(--primary-color);
+            color: #ffffff;
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.1rem 1.25rem;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+        }
+
+        .stat-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+        }
+
+        .main-card {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 15px rgba(15, 23, 42, 0.05);
+            overflow: hidden;
+        }
+
+        .card-toolbar {
+            padding: 1.15rem 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+            background-color: #ffffff;
+        }
+
+        .table-responsive {
+            max-height: 65vh;
+            overflow-y: auto;
+        }
+
+        .table {
+            margin-bottom: 0;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        .table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background-color: #f8fafc !important;
+            color: #334155 !important;
+            font-weight: 700;
+            font-size: 0.9rem;
+            text-align: center;
+            vertical-align: middle;
+            border-bottom: 2px solid var(--border-color);
+            border-top: none;
+            padding: 13px 12px;
+            white-space: nowrap;
+        }
+
+        .table tbody td {
+            text-align: center;
+            vertical-align: middle;
+            border-color: var(--border-color);
+            font-weight: 600;
+            font-size: 0.92rem;
+            padding: 11px 10px;
+            color: #1e293b;
+        }
+
+        .table tbody tr:hover {
+            background-color: #f1f5f9;
+        }
+
+        .merged-cell {
+            background-color: #f8fafc !important;
+            font-weight: 700 !important;
+            color: #0f172a !important;
+        }
+
+        .date-cell {
+            background-color: #f1f5f9 !important;
+            color: #475569 !important;
+            font-size: 0.85rem !important;
+            white-space: nowrap;
+        }
+
+        #loading {
+            display: none;
+            background-color: #eff6ff;
+            color: var(--primary-color);
+            border: 1px solid #bfdbfe;
+            padding: 6px 14px;
+            border-radius: 50px;
+            font-size: 0.88rem;
+        }
+
+        .modal-content {
+            border: none;
+            border-radius: 18px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-hover) 100%);
+            padding: 1.1rem 1.5rem;
+            border-bottom: none;
+        }
+
+        .form-control, .form-select {
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            padding: 0.58rem 0.9rem;
+            font-weight: 600;
+        }
+
+        .btn-primary-custom {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            color: #fff;
+            border-radius: 10px;
+            padding: 0.58rem 1.25rem;
+            font-weight: 700;
+        }
+
+        .btn-primary-custom:hover {
+            background-color: var(--primary-hover);
+            border-color: var(--primary-hover);
+        }
+
+        @media (max-width: 768px) {
+            .app-header {
+                padding: 1.25rem 0 3.2rem 0;
+                border-bottom-left-radius: 18px;
+                border-bottom-right-radius: 18px;
+            }
+            .header-actions {
+                width: 100%;
+                margin-top: 1rem;
+            }
+            .header-actions .btn {
+                width: 100%;
+                justify-content: center;
+            }
+            .nav-tabs-custom {
+                width: 100%;
+                display: flex;
+            }
+            .nav-tabs-custom .nav-link {
+                flex: 1;
+                justify-content: center;
+                padding: 0.55rem 0.6rem;
+                font-size: 0.9rem;
+            }
+            .table thead th, .table tbody td {
+                font-size: 0.84rem;
+                padding: 10px 8px;
+            }
+        }
+        .table {
+            margin-bottom: 0;
+            border-collapse: collapse; /* توحيد الحدود لمنع الفراغات بين الخلايا */
+            width: 100%;
+            border: 1.5px solid #cbd5e1; /* إطار خارجي واضح للجدول */
+        }
+
+        .table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background-color: #e2e8f0 !important;
+            color: #1e293b !important;
+            font-weight: 700;
+            font-size: 0.9rem;
+            text-align: center;
+            vertical-align: middle;
+            border: 1px solid #cbd5e1 !important; /* حدود خلايا الرأس */
+            padding: 13px 12px;
+            white-space: nowrap;
+        }
+
+        .table tbody td {
+            text-align: center;
+            vertical-align: middle;
+            border: 1px solid #cbd5e1 !important; /* حدود واضحة لكل خلية */
+            font-weight: 600;
+            font-size: 0.92rem;
+            padding: 11px 10px;
+            color: #1e293b;
+        }
+
+        .table tbody tr:hover {
+            background-color: #f1f5f9;
+        }
+
+        .merged-cell {
+            background-color: #f8fafc !important;
+            font-weight: 700 !important;
+            color: #0f172a !important;
+            border: 1px solid #cbd5e1 !important; /* ضمان ظهور الحدود للخلايا المدمجة */
+        }
+
+        .date-cell {
+            background-color: #f1f5f9 !important;
+            color: #475569 !important;
+            font-size: 0.85rem !important;
+            white-space: nowrap;
+            border: 1px solid #cbd5e1 !important;
+        }
+    </style>
+</head>
+<body>
+
+<header class="app-header">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-center">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <h1 class="h3 fw-bold mb-0"><i class="bi bi-journal-text me-2 text-info"></i>سجل الديون</h1>
+                    <span class="sync-badge">
+                        <i class="bi bi-cloud-check-fill"></i> متصل بـ Google Sheets
+                    </span>
+                </div>
+                <p class="text-white-50 small mb-0">إدارة ومتابعة فواتير الديون والعملاء والأصناف</p>
+            </div>
+
+            <div class="d-flex align-items-center gap-2 header-actions">
+                <span id="loading" class="fw-bold">
+                    <span class="spinner-border spinner-border-sm me-1"></span> جاري المزامنة...
+                </span>
+                <button class="btn btn-primary-custom d-inline-flex align-items-center gap-2 shadow-sm" onclick="openAddModal()">
+                    <i class="bi bi-plus-circle-fill"></i>
+                    <span>إضافة دين جديد</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+    <!-- شريط التنقل بين التبويبات -->
+    <div class="mb-4">
+        <ul class="nav nav-tabs-custom" id="mainTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="debts-tab" data-bs-toggle="tab" data-bs-target="#debts-pane" type="button" role="tab">
+                    <i class="bi bi-table"></i> سجل الديون
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="admin-tab" data-bs-toggle="tab" data-bs-target="#admin-pane" type="button" role="tab" onclick="renderAdminPanels()">
+                    <i class="bi bi-sliders"></i> تبويب الإدارة
+                </button>
+            </li>
+        </ul>
+    </div>
+
+    <div class="tab-content" id="mainTabsContent">
+        <!-- التبويب الأول: سجل الديون -->
+        <div class="tab-pane fade show active" id="debts-pane" role="tabpanel">
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-sm-4">
+                    <div class="stat-card d-flex align-items-center gap-3">
+                        <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                            <i class="bi bi-cash-stack"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted small fw-semibold">إجمالي المبالغ المسجلة</div>
+                            <div class="h5 fw-bold mb-0" id="statTotalAmount">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-4">
+                    <div class="stat-card d-flex align-items-center gap-3">
+                        <div class="stat-icon bg-success bg-opacity-10 text-success">
+                            <i class="bi bi-people-fill"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted small fw-semibold">عدد العملاء</div>
+                            <div class="h5 fw-bold mb-0" id="statTotalCustomers">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-4">
+                    <div class="stat-card d-flex align-items-center gap-3">
+                        <div class="stat-icon bg-warning bg-opacity-10 text-warning">
+                            <i class="bi bi-bag-check-fill"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted small fw-semibold">عدد الأصناف</div>
+                            <div class="h5 fw-bold mb-0" id="statTotalItems">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="main-card">
+                <div class="card-toolbar d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-table text-primary fs-5"></i>
+                        <h2 class="h6 fw-bold mb-0">تفاصيل القيود والفواتير</h2>
+                    </div>
+
+                    <div class="input-group" style="max-width: 340px;">
+                        <span class="input-group-text bg-light border-end-0 text-muted">
+                            <i class="bi bi-search"></i>
+                        </span>
+                        <input type="text" id="tableSearchInput" class="form-control border-start-0 bg-light" placeholder="ابحث باسم العميل أو الصنف...">
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th style="width: 55px;">#</th>
+                                <th style="min-width: 140px;">العميل</th>
+                                <th style="min-width: 160px;">الصنف</th>
+                                <th style="min-width: 110px;">السعر</th>
+                                <th style="width: 130px;">تاريخ الشراء</th>
+                                <th style="min-width: 160px;">ملاحظات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="debtTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- التبويب الثاني: تبويب الإدارة -->
+        <div class="tab-pane fade" id="admin-pane" role="tabpanel">
+            <div class="row g-4">
+                <!-- إدارة العملاء -->
+                <div class="col-12 col-xl-6">
+                    <div class="main-card h-100">
+                        <div class="card-toolbar d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="bi bi-people-fill text-primary fs-5"></i>
+                                <h2 class="h6 fw-bold mb-0">إدارة العملاء</h2>
+                            </div>
+                            <input type="text" id="adminCustomerSearch" class="form-control form-control-sm" style="max-width: 220px;" placeholder="بحث عن عميل..." oninput="renderAdminCustomers()">
+                        </div>
+                        <div class="table-responsive" style="max-height: 55vh;">
+                            <table class="table table-bordered align-middle">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 70px;">المعرّف</th>
+                                        <th>اسم العميل</th>
+                                        <th style="width: 150px;">الإجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminCustomersBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- إدارة الأصناف -->
+                <div class="col-12 col-xl-6">
+                    <div class="main-card h-100">
+                        <div class="card-toolbar d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="bi bi-box-seam-fill text-success fs-5"></i>
+                                <h2 class="h6 fw-bold mb-0">إدارة الأصناف</h2>
+                            </div>
+                            <input type="text" id="adminItemSearch" class="form-control form-control-sm" style="max-width: 220px;" placeholder="بحث عن صنف..." oninput="renderAdminItems()">
+                        </div>
+                        <div class="table-responsive" style="max-height: 55vh;">
+                            <table class="table table-bordered align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>اسم الصنف</th>
+                                        <th style="width: 100px;">عدد مرات التكرار</th>
+                                        <th style="width: 150px;">الإجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminItemsBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<datalist id="itemsList"></datalist>
+
+<!-- Modal إضافة فاتورة دين -->
+<div class="modal fade" id="addDebtModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header text-white">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-receipt-cutoff me-2"></i>إضافة فاتورة دين جديدة
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form id="addDebtForm">
+                    <div class="row g-3 mb-4">
+                        <div class="col-12 col-md-6">
+                            <label for="customerSelect" class="form-label fw-bold text-secondary small">
+                                <i class="bi bi-person-fill me-1"></i>العميل
+                            </label>
+                            <select class="form-select" id="customerSelect" onchange="handleCustomerChange()">
+                                <option value="new">+ إضافة عميل جديد...</option>
+                            </select>
+                            <input type="text" class="form-control mt-2 d-none" id="newCustomerName" placeholder="أدخل اسم العميل الجديد">
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label for="debtDate" class="form-label fw-bold text-secondary small">
+                                <i class="bi bi-calendar-event me-1"></i>تاريخ الشراء
+                            </label>
+                            <input type="date" class="form-control" id="debtDate" required>
+                        </div>
+                    </div>
+
+                    <div class="p-3 bg-light rounded-3 border mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <label class="form-label fw-bold mb-0 text-dark">
+                                <i class="bi bi-cart-plus-fill text-success me-1"></i>قائمة الأصناف
+                            </label>
+                            <button type="button" class="btn btn-sm btn-success fw-bold rounded-pill px-3" onclick="addItemRow()">
+                                <i class="bi bi-plus-lg me-1"></i>إضافة صنف
+                            </button>
+                        </div>
+                        <div id="itemsContainer" class="d-flex flex-column gap-2"></div>
+                    </div>
+
+                    <div>
+                        <label for="debtNotes" class="form-label fw-bold text-secondary small">
+                            <i class="bi bi-chat-left-text me-1"></i>ملاحظات (اختياري)
+                        </label>
+                        <input type="text" class="form-control" id="debtNotes" placeholder="أضف أي تفاصيل أو ملاحظات حول الفاتورة...">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer bg-light border-top">
+                <button type="button" class="btn btn-outline-secondary fw-semibold rounded-3 px-4" data-bs-dismiss="modal">إلغاء</button>
+                <button type="button" class="btn btn-primary-custom px-4" onclick="saveDebt()" id="saveBtn">
+                    <i class="bi bi-check2-circle me-1"></i>حفظ الفاتورة
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal تعديل عميل أو صنف -->
+<div class="modal fade" id="editEntityModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header text-white">
+                <h5 class="modal-title fw-bold" id="editEntityTitle">تعديل الاسم</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <input type="hidden" id="editEntityType">
+                <input type="hidden" id="editEntityOldValue">
+                <label for="editEntityNewName" class="form-label fw-bold text-secondary small" id="editEntityLabel">الاسم الجديد</label>
+                <input type="text" class="form-control" id="editEntityNewName" placeholder="أدخل الاسم الجديد">
+            </div>
+            <div class="modal-footer bg-light border-top">
+                <button type="button" class="btn btn-outline-secondary fw-semibold rounded-3 px-4" data-bs-dismiss="modal">إلغاء</button>
+                <button type="button" class="btn btn-primary-custom px-4" id="confirmEditEntityBtn" onclick="submitEntityEdit()">
+                    <i class="bi bi-check2-circle me-1"></i>حفظ التعديل
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="app.js"></script>
+
+
+</body>
+</html>
